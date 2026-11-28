@@ -62,3 +62,27 @@ export function detectarPalavraChave(texto) {
   for (const k of ["manual", "guia", "quero"]) if (new RegExp(`\\b${k}\\b`).test(t)) return k;
   return null;
 }
+
+/** Segunda-feira (AAAA-MM-DD) da semana de `iso`. */
+export function segundaDaSemana(iso) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const dow = d.getUTCDay(); // 0=dom
+  d.setUTCDate(d.getUTCDate() - ((dow + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Escolhe a fonte do carrossel de sexta (trading): só serve resumo da PRÓPRIA semana
+ * e com estudo novo (título "N estudo(s) novo(s)", N>0). Sem isso devolve null → cai no Diário.
+ * `posts` vem ordenado do mais recente para o mais antigo.
+ */
+export function escolherPostTrading(posts, hoje) {
+  const seg = segundaDaSemana(hoje);
+  return (
+    (posts || []).find((p) => {
+      if (!p?.data_publicacao || p.data_publicacao < seg || p.data_publicacao > hoje) return false;
+      const m = /(\d+) estudo\(s\) novo\(s\)/.exec(p.titulo || "");
+      return !!m && Number(m[1]) > 0;
+    }) || null
+  );
+}

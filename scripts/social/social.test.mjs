@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { detectarPalavraChave, linkManual, pilarDoDia, EVERGREEN } from "./pilares.mjs";
+import { detectarPalavraChave, linkManual, pilarDoDia, EVERGREEN, segundaDaSemana, escolherPostTrading } from "./pilares.mjs";
 import { validar, legendasFinais, N_SLIDES } from "./conteudo.mjs";
 import { montarHtml } from "./render.mjs";
 import { resumir } from "../social-relatorio.mjs";
@@ -104,4 +104,15 @@ test("relatório ranqueia por leads e conta qualificados", () => {
   assert.equal(r.totais.dmsEnviadas, 1);
   assert.equal(r.porOrigem["instagram-dm"], 1);
   assert.equal(r.porPilar.evergreen.leads, 4);
+});
+
+test("trading: só post da própria semana e com estudo novo", () => {
+  assert.equal(segundaDaSemana("2026-11-27"), "2026-11-23");
+  const velho = { slug: "a", titulo: "Destaques de Trading · 20/11: 0 estudo(s) novo(s)", data_publicacao: "2026-11-20" };
+  const velhoComNovo = { slug: "b", titulo: "Destaques de Trading · 20/11: 2 estudo(s) novo(s)", data_publicacao: "2026-11-20" };
+  const zero = { slug: "c", titulo: "Destaques de Trading · 24/11: 0 estudo(s) novo(s)", data_publicacao: "2026-11-24" };
+  const ok = { slug: "d", titulo: "Destaques de Trading · 25/11: 1 estudo(s) novo(s)", data_publicacao: "2026-11-25" };
+  assert.equal(escolherPostTrading([velho, velhoComNovo], "2026-11-27"), null);
+  assert.equal(escolherPostTrading([zero, velho], "2026-11-27"), null);
+  assert.equal(escolherPostTrading([zero, ok, velho], "2026-11-27").slug, "d");
 });
