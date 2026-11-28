@@ -5,7 +5,7 @@
 // Roda no GitHub Actions (.github/workflows/social-diario.yml) depois do Diário.
 //
 // Env (secrets): ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, APROVADOR_EMAIL
-// Opcionais: SITE_URL, AUTO_PUBLICAR=false (exige aprovação por e-mail), SOCIAL_MODEL (padrão claude-haiku-5-5), FORCE_RUN=true, DRY_RUN=true (gera e salva PNG/JSON em ./saida-social, não grava nem envia),
+// Opcionais: SITE_URL, AUTO_PUBLICAR=false (exige aprovação por e-mail), SOCIAL_MODEL (padrão claude-opus-5-5), FORCE_RUN=true, DRY_RUN=true (gera e salva PNG/JSON em ./saida-social, não grava nem envia),
 //   FIXTURE=caminho.json (pula o Claude e usa um conteúdo pronto — para testar o visual), PILAR=mercado|evergreen|trading.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -17,7 +17,7 @@ import { fail, env, hojeISO, dataExtenso, ddmm, fetchJson, stripHtml, extrairJso
 import { sbSelect, sbInsert, sbUpload } from "./lib/supabase.mjs";
 import { carregarFeriados, diaDePregao } from "./lib/calendario.mjs";
 import { enviarResend } from "./lib/email.mjs";
-import { pilarDoDia, semanaDoAno, CTA_KEYWORD } from "./social/pilares.mjs";
+import { pilarDoDia, semanaDoAno, escolherPostTrading, CTA_KEYWORD } from "./social/pilares.mjs";
 import { montarPrompt, validar, legendasFinais } from "./social/conteudo.mjs";
 import { montarHtml, renderizar } from "./social/render.mjs";
 
@@ -26,7 +26,7 @@ const require = createRequire(import.meta.url);
 const SITE_URL = (process.env.SITE_URL || "https://sagafin.com.br").replace(/\/$/, "");
 const FORCE_RUN = process.env.FORCE_RUN === "true";
 const DRY_RUN = process.env.DRY_RUN === "true";
-const MODEL = process.env.SOCIAL_MODEL || "claude-haiku-5-5";
+const MODEL = process.env.SOCIAL_MODEL || "claude-opus-5-5";
 const AUTO_PUBLICAR = process.env.AUTO_PUBLICAR !== "false";
 
 // ---------------------------------------------------------------- fontes
@@ -51,7 +51,9 @@ async function escolherFonte(hoje) {
   if (process.env.PILAR) p = process.env.PILAR === "evergreen" ? pilarDoDia(2, semanaDoAno(hoje)) : { pilar: process.env.PILAR };
 
   if (p.pilar === "trading") {
-    const t = await postDoDia("destaques-trading", hoje);
+    // só resumo da própria semana e com estudo novo; senão cai no Diário (evita "0 novos" / dado de semana passada)
+    const recentes = await sbSelect("posts", `status=eq.published&tags=cs.{destaques-trading}&select=slug,titulo,resumo,conteudo_html,data_publicacao&order=data_publicacao.desc,criado_em.desc&limit=10`);
+    const t = escolherPostTrading(recentes, hoje);
     if (t) return { pilar: "trading", slug: t.slug, titulo: t.titulo, texto: stripHtml(t.conteudo_html).slice(0, 6000) };
     p = { pilar: "mercado" };
   }

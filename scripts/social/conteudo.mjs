@@ -17,7 +17,7 @@ export function montarPrompt({ pilar, fonteTitulo, fonteTexto, tema, dataExtenso
     pilar === "evergreen"
       ? `Tema evergreen do dia: ${tema}\n\nMaterial de base (capítulo do Manual Completo do Investidor):\n${fonteTexto}`
       : pilar === "trading"
-        ? `Fonte: o resumo semanal dos Destaques de Trading (estudos EDUCACIONAIS, nunca recomendação).\nTítulo: ${fonteTitulo}\n\n${fonteTexto}`
+        ? `Fonte: o resumo semanal dos Destaques de Trading (estudos EDUCACIONAIS, nunca recomendação). Explique UM estudo em linguagem simples (o que é a estrutura, qual o risco máximo, o que invalidaria a ideia). Não destaque percentual de resultado hipotético nem use "hoje" para dado de outro dia; se o material não tiver estudo novo, não invente.\nTítulo: ${fonteTitulo}\n\n${fonteTexto}`
         : `Fonte: o Diário Saga de hoje (${dataExtenso}).\nTítulo: ${fonteTitulo}\n\n${fonteTexto}`;
 
   return `Você é o redator de redes sociais de Rainiere Rocha, assessor de investimentos (XP via InvestSmart, Goiânia), marca "Saga Financeira".

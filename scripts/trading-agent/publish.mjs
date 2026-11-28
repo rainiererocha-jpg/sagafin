@@ -168,9 +168,9 @@ const LABEL_T = {
 
 export function htmlResumoDia({ hoje, novos, encerrados, abertos, siteUrl }) {
   const li = (e) => `<li><strong>${escapeHtml(e.symbol)}</strong> · ${escapeHtml(LABEL_H[e.horizon] || e.horizon)} · ${escapeHtml(LABEL_T[e.strategy_type] || e.strategy_type)} — ${escapeHtml(e.thesis_public)} <em>(<a href="${siteUrl}/trading/${e.slug}">ver estudo</a>)</em></li>`;
-  const partes = [`<h2>Resumo do dia</h2><p>Estudos publicados nos Destaques de Trading em ${hoje}: ${novos.length} novo(s), ${encerrados.length} encerrado(s), ${abertos} em acompanhamento.</p>`];
+  const partes = [`<h2>Resumo do dia</h2><p>Em ${hoje}, ${novos.length ? `os Destaques de Trading trouxeram ${novos.length} estudo(s) novo(s); abaixo, cada um explicado em linguagem simples.` : "não houve estudo novo."} ${abertos} seguem em acompanhamento.</p>`];
   if (novos.length) partes.push(`<h2>Novos estudos</h2><ul>${novos.map(li).join("")}</ul>`);
-  if (encerrados.length) partes.push(`<h2>Encerrados hoje</h2><ul>${encerrados.map((c) => `<li>${escapeHtml(c.slug)} — ${escapeHtml(c.patch.close_reason)}${c.patch.result_pct != null ? ` (${c.patch.result_pct > 0 ? "+" : ""}${c.patch.result_pct}% hipotético)` : ""}</li>`).join("")}</ul>`);
+  if (encerrados.length) partes.push(`<h2>Encerrados hoje</h2><ul>${encerrados.map((c) => `<li>${escapeHtml(c.slug)} — encerrado (${escapeHtml(c.patch.close_reason)}); o resultado hipotético fica no histórico da página de estudos.</li>`).join("")}</ul>`);
   partes.push(`<h2>Como ler</h2><p>Cada estudo mostra a estrutura, o risco máximo, a probabilidade teórica e o nível que invalida a hipótese. A página <a href="${siteUrl}/trading">Destaques de Trading</a> explica a metodologia e mantém o histórico dos estudos encerrados.</p>`);
   partes.push(`<hr /><p style="font-size:12px;opacity:.7">${escapeHtml(AVISO_TRADING)}</p>`);
   return partes.join("\n");
