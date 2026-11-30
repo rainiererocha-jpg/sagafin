@@ -16,6 +16,16 @@ export async function registrarRun({ hoje, slot, dry }) {
   return row;
 }
 
+/** Registra execução que saiu sem trabalhar (status "skipped"); nunca derruba o run. */
+export async function registrarSaltado({ hoje, motivo, dry }) {
+  if (dry) return;
+  try {
+    await sbInsert("trading_runs", [{ trade_date: hoje, slot: null, status: "skipped", finished_at: new Date().toISOString(), log: motivo }]);
+  } catch (e) {
+    console.log(`⚠ Não consegui registrar a execução saltada: ${e?.message || e}`);
+  }
+}
+
 export async function finalizarRun(run, patch) {
   if (!run?.id) return;
   await sbUpdate("trading_runs", `id=eq.${run.id}`, { finished_at: new Date().toISOString(), ...patch });

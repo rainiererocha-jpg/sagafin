@@ -17,7 +17,7 @@ import { macroBrasil, yahooChart, tendencia } from "./brasil.mjs";
 import { preTriagem, candidatosOpcoes, candidatosLongoPrazo, selecionarCandidatos, classeAtivo } from "./screen.mjs";
 import { triagem, redigir, custoEstimadoUSD, MODEL_REDACAO } from "./llm.mjs";
 import {
-  registrarRun, finalizarRun, snapshotExiste, salvarSnapshot, carregarAbertos, streamersDosAbertos,
+  registrarRun, registrarSaltado, finalizarRun, snapshotExiste, salvarSnapshot, carregarAbertos, streamersDosAbertos,
   marcarEAencerrar, publicarEstudos, salvarConta, publicarPostDia,
 } from "./publish.mjs";
 
@@ -29,19 +29,11 @@ const MAX_CHAINS = Number(process.env.MAX_CHAINS || 14);
 const MAX_EXP_POR_CADEIA = 5;
 const JANELA_STRIKES = 6;
 
-// Janelas em horário de Nova York (ET). Os dois crons UTC do workflow caem em uma única janela cada.
-const JANELAS = {
-  pre_open:      { ini: 8 * 60 + 45,  fim: 9 * 60 + 45 },
-  mid_morning:   { ini: 10 * 60 + 45, fim: 11 * 60 + 45 },
-  mid_afternoon: { ini: 13 * 60 + 45, fim: 14 * 60 + 45 },
-  post_close:    { ini: 16 * 60 + 5,  fim: 17 * 60 + 0 },
-};
+import { slotPorMinuto } from "./janelas.mjs";
 
 function slotAtual() {
   const et = partesNoFuso("America/New_York");
-  const min = et.hora * 60 + et.minuto;
-  for (const [slot, j] of Object.entries(JANELAS)) if (min >= j.ini && min <= j.fim) return slot;
-  return null;
+  return slotPorMinuto(et.hora * 60 + et.minuto);
 }
 
 const log = (s) => console.log(s);
@@ -52,7 +44,14 @@ async function main() {
   const hoje = et.iso;
   const slot = process.env.SLOT || slotAtual();
   log(`Agente de trading — ${hoje} ET ${String(et.hora).padStart(2, "0")}:${String(et.minuto).padStart(2, "0")} · slot=${slot || "fora de janela"}${DRY_RUN ? " [DRY RUN]" : ""}${FORCE_RUN ? " [FORCE]" : ""}`);
-  if (!slot) { if (!FORCE_RUN) { log("ℹ Fora das janelas de execução; nada a fazer."); return; } }
+  if (!slot) {
+    if (!FORCE_RUN) {
+      log("ℹ Fora das janelas de execução; nada a fazer.");
+      // deixa rastro em trading_runs: antes a parada era invisível (job verde, nenhum registro)
+      await registrarSaltado({ hoje, motivo: `fora de janela (ET ${String(et.hora).padStart(2, "0")}:${String(et.minuto).padStart(2, "0")})`, dry: DRY_RUN });
+      return;
+    }
+  }
   const slotFinal = slot || "post_close";
 
   const feriados = await carregarFeriados(path.join(__dirname, "config", "feriados-nyse.json"));
